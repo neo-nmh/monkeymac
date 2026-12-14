@@ -157,6 +157,11 @@ $('close').onclick = () => $('dialog').close();
 $('restart').onclick = start;
 document.addEventListener('keydown',event => {
   if ($('dialog').open || event.altKey || event.metaKey || event.ctrlKey) return;
+  if (event.key === 'Enter' && mode === 'result' && event.target === $('restart')) {
+    event.preventDefault();
+    start();
+    return;
+  }
   if (event.key === 'Escape' && mode !== 'home') home();
   if (event.code === 'Space' && mode === 'home' && !event.target.closest('.tools')) {
     event.preventDefault();
