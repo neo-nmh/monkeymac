@@ -37,7 +37,7 @@ function screen(id,hint) {
 
 function home() {
   clearInterval(timer);
-  screen('home','<kbd>space</kbd> to start');
+  screen('home','<kbd>space</kbd> to start · <kbd>e</kbd> to edit');
   $('cards').replaceChildren();
   for (const p of presets()) {
     const card = document.createElement('button');
@@ -194,6 +194,11 @@ document.addEventListener('keydown',event => {
     return;
   }
   if (event.key === 'Escape' && mode !== 'home') home();
+  if (event.key.toLowerCase() === 'e' && (mode === 'home' || mode === 'result')) {
+    event.preventDefault();
+    if (!event.repeat) openEditor(selected === 'zetamac' ? 'settings' : 'edit');
+    return;
+  }
   if (event.key === 'Tab' && mode === 'result') {
     event.preventDefault();
     const buttons = [$('restart'),$('goHome'),$('resultEdit')];
