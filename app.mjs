@@ -1,14 +1,18 @@
 import {answer, nextProblem, parseExercises} from './drills.mjs';
 
 const $ = id => document.getElementById(id);
+const addButton = document.getElementById('add');
 const paths = {
   add: '<path d="M12 5v14M5 12h14"/>',
   edit: '<path d="m4 16-1 5 5-1L20 8l-4-4zM14 6l4 4"/>',
-  settings: '<path d="m10 3-.7 2.4-2 .9L5 5.6 2.8 9.4l1.8 1.8v2l-1.8 1.6L5 18.6l2.4-.6 1.9 1 .7 2h4l.7-2 1.9-1 2.4.6 2.2-3.8-1.8-1.6v-2l1.8-1.8L19 5.6l-2.3.7-2-.9L14 3z"/><circle cx="12" cy="12" r="3"/>',
+  restart: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
   time: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>'
 };
 const icon = name => '<svg viewBox="0 0 24 24" aria-hidden="true">'+paths[name]+'</svg>';
-for (const id of ['add','settings','edit']) $(id).innerHTML = icon(id);
+for (const id of ['add','edit','restart']) $(id).innerHTML = icon(id);
+$('goHome').innerHTML = icon('home');
+$('resultEdit').innerHTML = icon('edit');
 
 const prefix = 'math-drills.v1.';
 function read(key, fallback) {
@@ -28,6 +32,7 @@ function screen(id,hint) {
   mode = id;
   for (const section of ['home','run','result']) $(section).hidden = section !== id;
   $('hint').innerHTML = hint;
+  $('hint').hidden = !hint;
 }
 
 function home() {
@@ -38,19 +43,39 @@ function home() {
     const card = document.createElement('button');
     card.className = 'card';
     card.setAttribute('aria-pressed',p.id === selected);
-    const ops = p.text ? [...new Set(parseExercises(p.text).map(q => q.op))] : ['+','−','×','÷'];
-    card.innerHTML = '<span class="glyphs" aria-hidden="true">'+ops.map(op => '<i>'+op+'</i>').join('')+'</span><strong></strong><span class="time">'+icon('time')+p.seconds+' seconds</span>';
+    card.innerHTML = '<strong></strong><span class="time">'+icon('time')+p.seconds+'</span>';
     card.querySelector('strong').textContent = p.name;
-    card.onclick = () => {
-      if (selected === p.id) return start();
-      selected = p.id;
-      write('selected', selected);
-      home();
-      $('cards').querySelector('[aria-pressed=true]').focus();
-    };
+    card.title = p.name;
+    card.onclick = () => selected === p.id ? start() : select(p.id);
     $('cards').append(card);
   }
-  $('edit').hidden = selected === 'zetamac';
+  $('cards').append(addButton);
+  layoutCards(presets());
+  const edit = selected === 'zetamac' ? 'Duration settings' : 'Edit preset';
+  $('edit').title = edit;
+  $('edit').setAttribute('aria-label',edit);
+}
+
+function layoutCards(list) {
+  const cards = $('cards'), n = list.length;
+  cards.dataset.size = n <= 4 ? 'l' : n <= 9 ? 'm' : 's';
+  // Every card shares the width of the longest name (capped) plus the time.
+  const name = Math.min(18, Math.max(...list.map(p => p.name.length)));
+  const time = Math.max(...list.map(p => String(p.seconds).length));
+  const width = Math.max(11, name*.7 + time*.55 + 6.4);
+  cards.style.setProperty('--w', width+'em');
+  // Up to four cards sit in one row with the plus; beyond that aim for a
+  // balanced grid with roughly twice as many columns as rows.
+  const columns = n <= 4 ? n : Math.ceil(Math.sqrt(n*2));
+  const plus = n <= 4 ? 3.5+.75 : 0;
+  cards.style.setProperty('--max', (columns*width + (columns-1)*.75 + plus)+'em');
+}
+
+function select(id) {
+  selected = id;
+  write('selected', selected);
+  home();
+  $('cards').querySelector('[aria-pressed=true]').focus();
 }
 
 function showProblem() {
@@ -88,8 +113,10 @@ function finish() {
   write(scoreKey,best);
   $('score').textContent = score;
   $('best').textContent = best;
-  $('resultName').textContent = current().name+' · '+seconds+' seconds';
-  screen('result','<kbd>tab</kbd> + <kbd>enter</kbd> restart &nbsp; <kbd>esc</kbd> home');
+  const edit = selected === 'zetamac' ? 'Duration settings' : 'Edit preset';
+  $('resultEdit').title = edit;
+  $('resultEdit').setAttribute('aria-label',edit);
+  screen('result','');
   $('result').focus();
 }
 
@@ -152,9 +179,13 @@ $('form').onsubmit = event => {
   home();
 };
 
-for (const id of ['add','edit','settings']) $(id).onclick = () => openEditor(id);
+$('add').onclick = () => openEditor('add');
+$('edit').onclick = () => openEditor(selected === 'zetamac' ? 'settings' : 'edit');
 $('close').onclick = () => $('dialog').close();
+for (const id of ['add','edit']) $(id).onmousedown = event => event.preventDefault();
 $('restart').onclick = start;
+$('goHome').onclick = home;
+$('resultEdit').onclick = () => openEditor(selected === 'zetamac' ? 'settings' : 'edit');
 document.addEventListener('keydown',event => {
   if ($('dialog').open || event.altKey || event.metaKey || event.ctrlKey) return;
   if (event.key === 'Enter' && mode === 'result' && event.target === $('restart')) {
@@ -163,10 +194,24 @@ document.addEventListener('keydown',event => {
     return;
   }
   if (event.key === 'Escape' && mode !== 'home') home();
-  if (event.code === 'Space' && mode === 'home' && !event.target.closest('.tools')) {
+  if (event.key === 'Tab' && mode === 'result') {
+    event.preventDefault();
+    const buttons = [$('restart'),$('goHome'),$('resultEdit')];
+    const i = buttons.indexOf(document.activeElement), step = event.shiftKey ? -1 : 1;
+    buttons[i === -1 ? (step === 1 ? 0 : 2) : (i+step+3)%3].focus();
+  }
+  if (event.key === 'Tab' && mode === 'home') {
+    event.preventDefault();
+    const list = presets(), i = list.findIndex(p => p.id === selected);
+    select(list[(i+(event.shiftKey ? -1 : 1)+list.length)%list.length].id);
+  }
+  if (event.code === 'Space' && mode === 'home') {
     event.preventDefault();
     if (!event.repeat) start();
   }
+});
+document.addEventListener('keyup',event => {
+  if (event.code === 'Space' && mode === 'home' && !$('dialog').open) event.preventDefault();
 });
 document.addEventListener('visibilitychange',() => {
   if (!document.hidden && mode === 'run') tick();

@@ -8,16 +8,16 @@
 <body>
 <main>
 <section id="home" aria-label="Drill presets">
-<div class="cards" id="cards"></div>
-<div class="tools"><button id="edit" aria-label="Edit preset" title="Edit preset" hidden></button><button id="settings" aria-label="Duration settings" title="Duration settings"></button><button id="add" aria-label="Add preset" title="Add preset"></button></div>
+<div class="cards" id="cards"></div><button id="add" tabindex="-1" aria-label="Add preset" title="Add preset"></button>
+<div class="tools"><button id="edit" tabindex="-1" aria-label="Edit preset" title="Edit preset"></button></div>
 </section>
 <section id="run" aria-label="Active drill" hidden>
 <div class="metrics"><span><b id="remaining"></b> s</span><span>score <b id="points"></b></span></div>
 <div class="equation"><span id="question"></span> = <input id="response" aria-label="Answer" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text"></div>
 </section>
 <section id="result" tabindex="-1" aria-label="Drill results" hidden>
-<div id="resultName"></div><div class="scores"><div>score<strong id="score"></strong></div><div>all-time high<strong id="best"></strong></div></div>
-<button id="restart">restart drill</button>
+<div class="best">high score: <span id="best"></span></div><strong id="score"></strong>
+<div class="actions"><button id="restart" aria-label="Restart drill" title="Restart drill"></button><button id="goHome" aria-label="Home" title="Home"></button><button id="resultEdit" aria-label="Edit preset" title="Edit preset"></button></div>
 </section>
 </main>
 <footer id="hint"><kbd>space</kbd> to start</footer>
