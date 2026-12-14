@@ -1,2 +1,2 @@
 monkeytype + zetamac
-monkeymac-seven.vercel.app
+(monkeymac-seven.vercel.app)
